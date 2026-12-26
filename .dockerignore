@@ -1,0 +1,23 @@
+# Deny all context inputs; permit only Dockerfile COPY sources.
+**
+!backend/
+!backend/Dockerfile
+!backend/requirements.txt
+!backend/requirements.lock
+!backend/main.py
+!backend/app/
+!backend/app/**
+!frontend/
+!frontend/dist/
+!frontend/dist/**
+# Defense in depth for sensitive/generated files within allowed trees.
+**/.env*
+**/.operator-*.json
+**/.runtime.json
+**/.query.json
+**/*secret*
+**/*receipt*
+**/.git
+**/__pycache__
+**/*.pyc
+**/*.map

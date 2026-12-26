@@ -1,0 +1,45 @@
+services:
+  soc-api:
+    networks:
+      core:
+        aliases:
+          - soc-api
+          - threathunter-soc-api
+  caddy:
+    container_name: threathunter-tracecat-caddy
+    ports: !override
+      - "127.0.0.1:8089:8089"
+  api:
+    container_name: threathunter-tracecat-api
+  ui:
+    container_name: threathunter-tracecat-ui
+  worker:
+    container_name: threathunter-tracecat-worker
+  background-worker:
+    container_name: threathunter-tracecat-background-worker
+  executor:
+    container_name: threathunter-tracecat-executor
+  agent-worker:
+    container_name: threathunter-tracecat-agent-worker
+  agent-executor:
+    container_name: threathunter-tracecat-agent-executor
+  litellm:
+    container_name: threathunter-tracecat-litellm
+  mcp:
+    container_name: threathunter-tracecat-mcp
+  postgres_db:
+    container_name: threathunter-tracecat-postgres_db
+  temporal_postgres_db:
+    container_name: threathunter-tracecat-temporal_postgres_db
+  temporal:
+    container_name: threathunter-tracecat-temporal
+  temporal_ui:
+    container_name: threathunter-tracecat-temporal_ui
+  minio:
+    container_name: threathunter-tracecat-minio
+  redis:
+    container_name: threathunter-tracecat-redis
+  migrations:
+    container_name: threathunter-tracecat-migrations
+  minio-init:
+    container_name: threathunter-tracecat-minio-init

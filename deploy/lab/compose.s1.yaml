@@ -1,0 +1,40 @@
+name: threathunter
+services:
+  lab-app:
+    image: threathunter-lab-app:s1
+    build:
+      context: ../../sandbox/test-app
+    container_name: threathunter-lab
+    user: "10001:10001"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 32
+    mem_limit: 128m
+    cpus: 0.25
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    command: ["python", "/app/s1_server.py"]
+    volumes:
+      - lab-state:/state
+      - lab-app-secrets:/run/lab-secrets:ro
+    networks: [control, soc-control]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; s=socket.create_connection(('127.0.0.1',8443),timeout=2); s.close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+networks:
+  control:
+    name: threathunter-lab-control
+    internal: true
+  soc-control:
+    external: true
+    name: threathunter-control
+volumes:
+  lab-state:
+    name: threathunter-lab-state
+    external: true
+  lab-app-secrets:
+    name: threathunter-lab-secrets
+    external: true

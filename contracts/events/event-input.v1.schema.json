@@ -1,0 +1,221 @@
+{
+  "$defs": {
+    "EntityInput": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "default": "principal",
+          "maxLength": 80,
+          "title": "Type",
+          "type": "string"
+        },
+        "external_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "External Id",
+          "type": "string"
+        },
+        "display_name": {
+          "anyOf": [
+            {
+              "maxLength": 256,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Display Name"
+        }
+      },
+      "required": [
+        "external_id"
+      ],
+      "title": "EntityInput",
+      "type": "object"
+    },
+    "Provenance": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "synthetic_replay",
+            "sandbox_observed"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "scenario_id": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Scenario Id",
+          "type": "string"
+        },
+        "run_id": {
+          "format": "uuid",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "fixture_version": {
+          "anyOf": [
+            {
+              "maxLength": 80,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fixture Version"
+        }
+      },
+      "required": [
+        "kind",
+        "scenario_id",
+        "run_id"
+      ],
+      "title": "Provenance",
+      "type": "object"
+    },
+    "SessionInput": {
+      "additionalProperties": false,
+      "properties": {
+        "external_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "External Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "external_id"
+      ],
+      "title": "SessionInput",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "source": {
+      "maxLength": 200,
+      "minLength": 1,
+      "pattern": "^[a-zA-Z0-9_.:/-]+$",
+      "title": "Source",
+      "type": "string"
+    },
+    "source_event_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Source Event Id",
+      "type": "string"
+    },
+    "event_time": {
+      "format": "date-time",
+      "title": "Event Time",
+      "type": "string"
+    },
+    "event_type": {
+      "enum": [
+        "auth.login",
+        "file.read",
+        "session.revoked",
+        "session.access_checked",
+        "session.created",
+        "export.authorized"
+      ],
+      "title": "Event Type",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "parser_version": {
+      "maxLength": 80,
+      "minLength": 1,
+      "title": "Parser Version",
+      "type": "string"
+    },
+    "provenance": {
+      "$ref": "#/$defs/Provenance"
+    },
+    "principal": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/EntityInput"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "session": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SessionInput"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "application": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SessionInput"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "object": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/EntityInput"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "outcome": {
+      "anyOf": [
+        {
+          "enum": [
+            "success",
+            "failure"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Outcome"
+    },
+    "payload": {
+      "title": "Payload",
+      "type": "object"
+    }
+  },
+  "required": [
+    "source",
+    "source_event_id",
+    "event_time",
+    "event_type",
+    "schema_version",
+    "parser_version",
+    "provenance"
+  ],
+  "title": "EventInput",
+  "type": "object"
+}

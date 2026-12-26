@@ -1,0 +1,7 @@
+.venv/
+.runtime.json
+.operator-*.json
+.query.json
+__pycache__/
+.pytest_cache/
+*.pyc

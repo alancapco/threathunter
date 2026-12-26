@@ -1,0 +1,1236 @@
+openapi: 3.1.0
+info:
+  title: Capco ThreatHunter
+  version: 1.0.0
+paths:
+  /health/live:
+    get:
+      summary: Live
+      operationId: live_health_live_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /health/ready:
+    get:
+      summary: Ready
+      operationId: ready_health_ready_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+      security:
+      - ScopedBearer: []
+      - LocalSession: []
+  /api/v1/auth/login:
+    post:
+      summary: Login
+      operationId: login_api_v1_auth_login_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/auth/me:
+    get:
+      summary: Me
+      operationId: me_api_v1_auth_me_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+      security:
+      - ScopedBearer: []
+      - LocalSession: []
+  /api/v1/auth/logout:
+    post:
+      summary: Logout
+      operationId: logout_api_v1_auth_logout_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+      security:
+      - ScopedBearer: []
+      - LocalSession: []
+  /api/v1/ingest/batches:
+    post:
+      summary: Ingest
+      operationId: ingest_api_v1_ingest_batches_post
+      parameters:
+      - name: idempotency-key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Idempotency-Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IngestBatch'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - ScopedBearer: []
+      - LocalSession: []
+  /api/v1/scenario-runs:
+    post:
+      summary: Scenario
+      operationId: scenario_api_v1_scenario_runs_post
+      parameters:
+      - name: idempotency-key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Idempotency-Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScenarioRequest'
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - ScopedBearer: []
+      - LocalSession: []
+    get:
+      summary: Scenarios
+      operationId: scenarios_api_v1_scenario_runs_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+      security:
+      - ScopedBearer: []
+      - LocalSession: []
+  /api/v1/scenario-runs/{run_id}/reset-preview:
+    post:
+      summary: Reset Preview
+      operationId: reset_preview_api_v1_scenario_runs__run_id__reset_preview_post
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Run Id
+      - name: idempotency-key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Idempotency-Key
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - ScopedBearer: []
+      - LocalSession: []
+  /api/v1/scenario-runs/{run_id}/reset:
+    post:
+      summary: Reset
+      operationId: reset_api_v1_scenario_runs__run_id__reset_post
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Run Id
+      - name: idempotency-key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Idempotency-Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResetRequest'
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - ScopedBearer: []
+      - LocalSession: []
+  /api/v1/jobs/{job_id}:
+    get:
+      summary: Job
+      operationId: job_api_v1_jobs__job_id__get
+      parameters:
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Job Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - ScopedBearer: []
+      - LocalSession: []
+  /api/v1/events:
+    get:
+      summary: Events
+      operationId: events_api_v1_events_get
+      parameters:
+      - name: source
+        in: query
+        required: true
+        schema:
+          type: array
+          items:
+            type: string
+          title: Source
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date-time
+          title: From
+      - name: to
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date-time
+          title: To
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 500
+          minimum: 1
+          default: 100
+          title: Limit
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Cursor
+      - name: event_type
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: array
+            items:
+              type: string
+          - type: 'null'
+          title: Event Type
+      - name: principal
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Principal
+      - name: session
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Session
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - ScopedBearer: []
+      - LocalSession: []
+  /api/v1/evidence/{event_id}:
+    get:
+      summary: Evidence
+      operationId: evidence_api_v1_evidence__event_id__get
+      parameters:
+      - name: event_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Event Id
+      - name: event_time
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date-time
+          title: Event Time
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - ScopedBearer: []
+      - LocalSession: []
+  /api/v1/alerts:
+    get:
+      summary: Alerts
+      operationId: alerts_api_v1_alerts_get
+      parameters:
+      - name: source
+        in: query
+        required: true
+        schema:
+          type: array
+          items:
+            type: string
+          title: Source
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date-time
+          title: From
+      - name: to
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date-time
+          title: To
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 500
+          minimum: 1
+          default: 100
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - ScopedBearer: []
+      - LocalSession: []
+  /api/v1/alerts/{alert_id}:
+    get:
+      summary: Alert
+      operationId: alert_api_v1_alerts__alert_id__get
+      parameters:
+      - name: alert_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Alert Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - ScopedBearer: []
+      - LocalSession: []
+  /api/v1/alerts/{alert_id}/case-ensure:
+    post:
+      summary: Case Ensure
+      operationId: case_ensure_api_v1_alerts__alert_id__case_ensure_post
+      parameters:
+      - name: alert_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Alert Id
+      - name: idempotency-key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Idempotency-Key
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - ScopedBearer: []
+      - LocalSession: []
+  /api/v1/alerts/{alert_id}/case-refresh:
+    post:
+      summary: Case Refresh
+      operationId: case_refresh_api_v1_alerts__alert_id__case_refresh_post
+      parameters:
+      - name: alert_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Alert Id
+      - name: idempotency-key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Idempotency-Key
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - ScopedBearer: []
+      - LocalSession: []
+  /api/v1/alerts/{alert_id}/case-link:
+    get:
+      summary: Case
+      operationId: case_api_v1_alerts__alert_id__case_link_get
+      parameters:
+      - name: alert_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Alert Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - ScopedBearer: []
+      - LocalSession: []
+  /api/v1/entities:
+    get:
+      summary: Entities
+      operationId: entities_api_v1_entities_get
+      parameters:
+      - name: source
+        in: query
+        required: true
+        schema:
+          type: array
+          items:
+            type: string
+          title: Source
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date-time
+          title: From
+      - name: to
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date-time
+          title: To
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 500
+          minimum: 1
+          default: 200
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - ScopedBearer: []
+      - LocalSession: []
+  /api/v1/timeline:
+    get:
+      summary: Timeline
+      operationId: timeline_api_v1_timeline_get
+      parameters:
+      - name: source
+        in: query
+        required: true
+        schema:
+          type: array
+          items:
+            type: string
+          title: Source
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date-time
+          title: From
+      - name: to
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date-time
+          title: To
+      - name: interval
+        in: query
+        required: false
+        schema:
+          type: string
+          default: minute
+          title: Interval
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - ScopedBearer: []
+      - LocalSession: []
+  /api/v1/graph/query:
+    post:
+      summary: Graph
+      operationId: graph_api_v1_graph_query_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GraphQuery'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - ScopedBearer: []
+      - LocalSession: []
+  /api/v1/skills:
+    get:
+      summary: Skills
+      operationId: skills_api_v1_skills_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+      security:
+      - ScopedBearer: []
+      - LocalSession: []
+  /api/v1/investigations:
+    post:
+      summary: Investigate
+      operationId: investigate_api_v1_investigations_post
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+      security:
+      - ScopedBearer: []
+      - LocalSession: []
+  /api/v1/actions:
+    post:
+      summary: Action
+      operationId: action_api_v1_actions_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+      security:
+      - ScopedBearer: []
+      - LocalSession: []
+  /internal/v1/tracecat/deliveries/{delivery_id}/claim:
+    post:
+      tags:
+      - tracecat-bridge
+      summary: Claim
+      operationId: claim_internal_v1_tracecat_deliveries__delivery_id__claim_post
+      parameters:
+      - name: delivery_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Delivery Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Claim'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - ScopedBearer: []
+      - LocalSession: []
+  /internal/v1/tracecat/deliveries/{delivery_id}/create-permit:
+    post:
+      tags:
+      - tracecat-bridge
+      summary: Permit
+      operationId: permit_internal_v1_tracecat_deliveries__delivery_id__create_permit_post
+      parameters:
+      - name: delivery_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Delivery Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Permit'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - ScopedBearer: []
+      - LocalSession: []
+  /internal/v1/tracecat/receipts:
+    post:
+      tags:
+      - tracecat-bridge
+      summary: Receipt
+      operationId: receipt_internal_v1_tracecat_receipts_post
+      parameters:
+      - name: x-tracecat-callback-capability
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 32
+          maxLength: 256
+          title: X-Tracecat-Callback-Capability
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Receipt'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - ScopedBearer: []
+      - LocalSession: []
+components:
+  schemas:
+    CaseProjection:
+      properties:
+        id:
+          type: string
+          maxLength: 256
+          minLength: 1
+          title: Id
+        short_id:
+          anyOf:
+          - type: string
+            maxLength: 256
+          - type: 'null'
+          title: Short Id
+        status:
+          type: string
+          maxLength: 128
+          minLength: 1
+          title: Status
+        priority:
+          type: string
+          maxLength: 128
+          minLength: 1
+          title: Priority
+        severity:
+          type: string
+          maxLength: 128
+          minLength: 1
+          title: Severity
+        verdict:
+          anyOf:
+          - type: string
+            maxLength: 128
+          - type: 'null'
+          title: Verdict
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+        payload_marker:
+          type: object
+          title: Payload Marker
+      additionalProperties: false
+      type: object
+      required:
+      - id
+      - status
+      - priority
+      - severity
+      - updated_at
+      - payload_marker
+      title: CaseProjection
+    Claim:
+      properties:
+        attempt_id:
+          type: string
+          format: uuid
+          title: Attempt Id
+        operation:
+          type: string
+          enum:
+          - ensure
+          - reconcile
+          - refresh
+          title: Operation
+        external_key:
+          type: string
+          maxLength: 256
+          minLength: 1
+          title: External Key
+        workflow_id:
+          type: string
+          maxLength: 256
+          minLength: 1
+          title: Workflow Id
+        workflow_revision:
+          type: string
+          maxLength: 128
+          minLength: 1
+          title: Workflow Revision
+      additionalProperties: false
+      type: object
+      required:
+      - attempt_id
+      - operation
+      - external_key
+      - workflow_id
+      - workflow_revision
+      title: Claim
+    GraphQuery:
+      properties:
+        sources:
+          items:
+            type: string
+          type: array
+          maxItems: 10
+          minItems: 1
+          title: Sources
+        from:
+          type: string
+          format: date-time
+          title: From
+        to:
+          type: string
+          format: date-time
+          title: To
+        roots:
+          items:
+            type: string
+            format: uuid
+          type: array
+          maxItems: 10
+          title: Roots
+        depth:
+          type: integer
+          maximum: 3.0
+          minimum: 1.0
+          title: Depth
+          default: 2
+        max_nodes:
+          type: integer
+          maximum: 200.0
+          minimum: 1.0
+          title: Max Nodes
+          default: 200
+        max_edges:
+          type: integer
+          maximum: 500.0
+          minimum: 1.0
+          title: Max Edges
+          default: 500
+        assertion_types:
+          items:
+            type: string
+            enum:
+            - observed
+            - rule_derived
+            - hypothesis
+          type: array
+          title: Assertion Types
+      additionalProperties: false
+      type: object
+      required:
+      - sources
+      - from
+      - to
+      title: GraphQuery
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    IngestBatch:
+      properties:
+        schema_version:
+          type: string
+          const: '1.0'
+          title: Schema Version
+        batch_id:
+          type: string
+          format: uuid
+          title: Batch Id
+        records:
+          items:
+            type: object
+          type: array
+          maxItems: 500
+          minItems: 1
+          title: Records
+      additionalProperties: false
+      type: object
+      required:
+      - schema_version
+      - batch_id
+      - records
+      title: IngestBatch
+    LoginRequest:
+      properties:
+        username:
+          type: string
+          maxLength: 100
+          title: Username
+        password:
+          type: string
+          maxLength: 200
+          title: Password
+      additionalProperties: false
+      type: object
+      required:
+      - username
+      - password
+      title: LoginRequest
+    Permit:
+      properties:
+        attempt_id:
+          type: string
+          format: uuid
+          title: Attempt Id
+        external_key:
+          type: string
+          maxLength: 256
+          minLength: 1
+          title: External Key
+        lookup_complete:
+          type: boolean
+          title: Lookup Complete
+        matches:
+          items:
+            type: string
+          type: array
+          maxItems: 2
+          title: Matches
+      additionalProperties: false
+      type: object
+      required:
+      - attempt_id
+      - external_key
+      - lookup_complete
+      - matches
+      title: Permit
+    Receipt:
+      properties:
+        contract_version:
+          type: string
+          const: '1.0'
+          title: Contract Version
+        receipt_id:
+          type: string
+          format: uuid
+          title: Receipt Id
+        delivery_id:
+          type: string
+          format: uuid
+          title: Delivery Id
+        attempt_id:
+          type: string
+          format: uuid
+          title: Attempt Id
+        message_id:
+          type: string
+          format: uuid
+          title: Message Id
+        external_key:
+          type: string
+          maxLength: 256
+          minLength: 1
+          title: External Key
+        operation:
+          type: string
+          enum:
+          - ensure
+          - reconcile
+          - refresh
+          title: Operation
+        result:
+          type: string
+          enum:
+          - created
+          - found
+          - refreshed
+          - not_found
+          - conflict
+          - failed
+          title: Result
+        workflow_id:
+          type: string
+          maxLength: 256
+          minLength: 1
+          title: Workflow Id
+        workflow_revision:
+          type: string
+          maxLength: 128
+          minLength: 1
+          title: Workflow Revision
+        workflow_execution_id:
+          anyOf:
+          - type: string
+            maxLength: 512
+          - type: 'null'
+          title: Workflow Execution Id
+        case:
+          anyOf:
+          - $ref: '#/components/schemas/CaseProjection'
+          - type: 'null'
+        observed_at:
+          type: string
+          format: date-time
+          title: Observed At
+        error_code:
+          anyOf:
+          - type: string
+            maxLength: 128
+          - type: 'null'
+          title: Error Code
+      additionalProperties: false
+      type: object
+      required:
+      - contract_version
+      - receipt_id
+      - delivery_id
+      - attempt_id
+      - message_id
+      - external_key
+      - operation
+      - result
+      - workflow_id
+      - workflow_revision
+      - observed_at
+      title: Receipt
+    ResetRequest:
+      properties:
+        confirmation_id:
+          type: string
+          format: uuid
+          title: Confirmation Id
+        expected_version:
+          type: string
+          const: '1'
+          title: Expected Version
+          default: '1'
+      additionalProperties: false
+      type: object
+      required:
+      - confirmation_id
+      title: ResetRequest
+    ScenarioRequest:
+      properties:
+        fixture_id:
+          type: string
+          enum:
+          - A
+          - B
+          - C
+          title: Fixture Id
+        fixture_version:
+          type: string
+          const: '1.0'
+          title: Fixture Version
+          default: '1.0'
+        run_id:
+          type: string
+          format: uuid
+          title: Run Id
+        seed:
+          type: integer
+          maximum: 2147483647.0
+          minimum: 0.0
+          title: Seed
+          default: 17
+      additionalProperties: false
+      type: object
+      required:
+      - fixture_id
+      - run_id
+      title: ScenarioRequest
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
+  securitySchemes:
+    ScopedBearer:
+      type: http
+      scheme: bearer
+    LocalSession:
+      type: apiKey
+      in: cookie
+      name: th_session

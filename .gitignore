@@ -1,0 +1,15 @@
+.env
+*.log
+__pycache__/
+.DS_Store
+.env*
+**/.env*
+backend/.operator-*.json
+backend/.runtime.json
+backend/.query.json
+node_modules/
+**/node_modules/
+frontend/dist/
+*.tsbuildinfo
+.claude/settings.local.json
+.claude/scheduled_tasks.lock

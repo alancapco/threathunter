@@ -1,0 +1,39 @@
+definition:
+  title: ThreatHunter Case Ensure Test
+  description: Simplified test workflow with only HTTP actions
+  entrypoint:
+    ref: claim_delivery
+  triggers:
+    - type: webhook
+      ref: webhook_trigger
+      entrypoint: claim_delivery
+  actions:
+    - ref: claim_delivery
+      action: core.http_request
+      args:
+        url: http://host.docker.internal:8000/internal/v1/tracecat/deliveries/${{ inputs.delivery_id }}/claim
+        method: POST
+        headers:
+          Authorization: Bearer ${{ SECRETS.threathunter_bridge_token.token }}
+          Content-Type: application/json
+        payload:
+          attempt_id: ${{ inputs.delivery_id }}
+          operation: ${{ inputs.operation }}
+          external_key: ${{ inputs.external_key }}
+          workflow_id: wf_0N4VMCmim21y45OyVvlcar
+          workflow_revision: "1"
+
+    - ref: send_test_callback
+      action: core.http_request
+      depends_on:
+        - claim_delivery
+      args:
+        url: http://host.docker.internal:8000/internal/v1/tracecat/receipts
+        method: POST
+        headers:
+          Authorization: Bearer ${{ SECRETS.threathunter_bridge_token.token }}
+          Content-Type: application/json
+        payload:
+          delivery_id: ${{ TRIGGER.delivery_id }}
+          operation: test
+          outcome: completed

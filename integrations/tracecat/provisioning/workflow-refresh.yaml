@@ -1,0 +1,185 @@
+definition:
+  title: ThreatHunter Case Refresh
+  description: Read-only refresh of a known linked case with strict capability-bound receipt callback
+  config:
+    timeout: 120
+  entrypoint:
+    ref: claim_delivery
+  triggers:
+    - type: webhook
+      ref: webhook_trigger
+      args:
+        entrypoint: claim_delivery
+  actions:
+    - ref: claim_delivery
+      action: core.http_request
+      mask_output: true
+      args:
+        url: http://threathunter-soc-api:8088/internal/v1/tracecat/deliveries/${{ TRIGGER.delivery_id }}/claim
+        method: POST
+        headers:
+          Authorization: Bearer ${{ SECRETS.threathunter_bridge_token.token }}
+          Content-Type: application/json
+        payload:
+          attempt_id: ${{ TRIGGER.attempt_id }}
+          operation: refresh
+          external_key: ${{ TRIGGER.external_key }}
+          workflow_id: ${{ VARS.threathunter_refresh_workflow_id.value }}
+          workflow_revision: ${{ VARS.threathunter_refresh_workflow_revision.value }}
+        timeout: 15
+
+    - ref: get_case_state
+      action: core.cases.get_case
+      depends_on:
+        - claim_delivery
+      run_if: ${{ FN.and(FN.is_equal(ACTIONS.claim_delivery.result.data.data.state, "claimed"), FN.is_not_null(TRIGGER.known_case_id)) }}
+      args:
+        case_id: ${{ TRIGGER.known_case_id }}
+
+    - ref: verify_marker
+      action: core.transform.reshape
+      depends_on:
+        - get_case_state
+      args:
+        value: >-
+          ${{ False if FN.is_null(ACTIONS.get_case_state.result.payload) else FN.and(FN.and(FN.is_equal(ACTIONS.get_case_state.result.payload.external_key, TRIGGER.external_key), FN.is_equal(ACTIONS.get_case_state.result.payload.alert_id, TRIGGER.alert_id)), FN.and(FN.is_equal(ACTIONS.get_case_state.result.payload.run_id, TRIGGER.run_id), FN.is_equal(ACTIONS.get_case_state.result.payload.provenance_kind, TRIGGER.provenance_kind))) }}
+
+    - ref: project_case_state
+      action: core.transform.reshape
+      depends_on:
+        - get_case_state
+        - verify_marker
+      run_if: ${{ ACTIONS.verify_marker.result }}
+      args:
+        value:
+          id: ${{ ACTIONS.get_case_state.result.id }}
+          short_id: ${{ ACTIONS.get_case_state.result.short_id }}
+          status: ${{ ACTIONS.get_case_state.result.status }}
+          priority: ${{ ACTIONS.get_case_state.result.priority }}
+          severity: ${{ ACTIONS.get_case_state.result.severity }}
+          verdict: ${{ ACTIONS.get_case_state.result.verdict }}
+          assignee_id: ${{ None if FN.is_null(ACTIONS.get_case_state.result.assignee) else ACTIONS.get_case_state.result.assignee.id }}
+          updated_at: ${{ ACTIONS.get_case_state.result.updated_at }}
+          payload_marker:
+            contract_version: ${{ ACTIONS.get_case_state.result.payload.contract_version }}
+            external_key: ${{ ACTIONS.get_case_state.result.payload.external_key }}
+            alert_id: ${{ ACTIONS.get_case_state.result.payload.alert_id }}
+            run_id: ${{ ACTIONS.get_case_state.result.payload.run_id }}
+            provenance_kind: ${{ ACTIONS.get_case_state.result.payload.provenance_kind }}
+
+    - ref: send_refreshed_receipt
+      action: core.http_request
+      depends_on:
+        - project_case_state
+      mask_output: true
+      args:
+        url: http://threathunter-soc-api:8088/internal/v1/tracecat/receipts
+        method: POST
+        headers:
+          Authorization: Bearer ${{ SECRETS.threathunter_bridge_token.token }}
+          x-tracecat-callback-capability: ${{ TRIGGER.callback_capability }}
+          Content-Type: application/json
+        payload:
+          contract_version: "1.0"
+          receipt_id: ${{ FN.uuid4() }}
+          delivery_id: ${{ TRIGGER.delivery_id }}
+          attempt_id: ${{ TRIGGER.attempt_id }}
+          message_id: ${{ TRIGGER.message_id }}
+          external_key: ${{ TRIGGER.external_key }}
+          operation: refresh
+          result: refreshed
+          workflow_id: ${{ VARS.threathunter_refresh_workflow_id.value }}
+          workflow_revision: ${{ VARS.threathunter_refresh_workflow_revision.value }}
+          workflow_execution_id: ${{ ENV.workflow.execution_id }}
+          case: ${{ ACTIONS.project_case_state.result }}
+          observed_at: ${{ FN.to_isoformat(FN.utcnow()) }}
+          error_code: null
+        timeout: 15
+
+    - ref: send_marker_mismatch_receipt
+      action: core.http_request
+      depends_on:
+        - verify_marker
+      run_if: ${{ FN.not(ACTIONS.verify_marker.result) }}
+      mask_output: true
+      args:
+        url: http://threathunter-soc-api:8088/internal/v1/tracecat/receipts
+        method: POST
+        headers:
+          Authorization: Bearer ${{ SECRETS.threathunter_bridge_token.token }}
+          x-tracecat-callback-capability: ${{ TRIGGER.callback_capability }}
+          Content-Type: application/json
+        payload:
+          contract_version: "1.0"
+          receipt_id: ${{ FN.uuid4() }}
+          delivery_id: ${{ TRIGGER.delivery_id }}
+          attempt_id: ${{ TRIGGER.attempt_id }}
+          message_id: ${{ TRIGGER.message_id }}
+          external_key: ${{ TRIGGER.external_key }}
+          operation: refresh
+          result: conflict
+          workflow_id: ${{ VARS.threathunter_refresh_workflow_id.value }}
+          workflow_revision: ${{ VARS.threathunter_refresh_workflow_revision.value }}
+          workflow_execution_id: ${{ ENV.workflow.execution_id }}
+          case: null
+          observed_at: ${{ FN.to_isoformat(FN.utcnow()) }}
+          error_code: CASE_MARKER_MISMATCH
+        timeout: 15
+
+    - ref: send_claim_failed_receipt
+      action: core.http_request
+      depends_on:
+        - claim_delivery.error
+      mask_output: true
+      args:
+        url: http://threathunter-soc-api:8088/internal/v1/tracecat/receipts
+        method: POST
+        headers:
+          Authorization: Bearer ${{ SECRETS.threathunter_bridge_token.token }}
+          x-tracecat-callback-capability: ${{ TRIGGER.callback_capability }}
+          Content-Type: application/json
+        payload:
+          contract_version: "1.0"
+          receipt_id: ${{ FN.uuid4() }}
+          delivery_id: ${{ TRIGGER.delivery_id }}
+          attempt_id: ${{ TRIGGER.attempt_id }}
+          message_id: ${{ TRIGGER.message_id }}
+          external_key: ${{ TRIGGER.external_key }}
+          operation: refresh
+          result: failed
+          workflow_id: ${{ VARS.threathunter_refresh_workflow_id.value }}
+          workflow_revision: ${{ VARS.threathunter_refresh_workflow_revision.value }}
+          workflow_execution_id: ${{ ENV.workflow.execution_id }}
+          case: null
+          observed_at: ${{ FN.to_isoformat(FN.utcnow()) }}
+          error_code: CLAIM_REJECTED
+        timeout: 15
+
+    - ref: send_case_read_failed_receipt
+      action: core.http_request
+      depends_on:
+        - get_case_state.error
+      mask_output: true
+      args:
+        url: http://threathunter-soc-api:8088/internal/v1/tracecat/receipts
+        method: POST
+        headers:
+          Authorization: Bearer ${{ SECRETS.threathunter_bridge_token.token }}
+          x-tracecat-callback-capability: ${{ TRIGGER.callback_capability }}
+          Content-Type: application/json
+        payload:
+          contract_version: "1.0"
+          receipt_id: ${{ FN.uuid4() }}
+          delivery_id: ${{ TRIGGER.delivery_id }}
+          attempt_id: ${{ TRIGGER.attempt_id }}
+          message_id: ${{ TRIGGER.message_id }}
+          external_key: ${{ TRIGGER.external_key }}
+          operation: refresh
+          result: failed
+          workflow_id: ${{ VARS.threathunter_refresh_workflow_id.value }}
+          workflow_revision: ${{ VARS.threathunter_refresh_workflow_revision.value }}
+          workflow_execution_id: ${{ ENV.workflow.execution_id }}
+          case: null
+          observed_at: ${{ FN.to_isoformat(FN.utcnow()) }}
+          error_code: CASE_READ_FAILED
+        timeout: 15

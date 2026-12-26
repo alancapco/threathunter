@@ -1,0 +1,4 @@
+# Generated local secrets and operational material
+.env
+.runtime/
+local-registry/

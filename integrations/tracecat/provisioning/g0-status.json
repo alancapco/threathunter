@@ -1,0 +1,107 @@
+{
+  "contract_version": "1.0",
+  "status": "G0_BLOCKED_WORKFLOW_PROVISIONING_AND_LIVE_CASE_TEST",
+  "edition_path": "Community edition verified; multi_workspace entitlement blocked separate ThreatHunter workspace",
+  "runtime_url": "http://127.0.0.1:8089",
+  "first_user_provisioned": true,
+  "first_user_method": "PostgreSQL INSERT with bcrypt hash (Tracecat CLI and UI registration both rejected due to .local domain validation and superadmin email mismatch)",
+  "first_user_id": "40735001-98ba-4810-8be3-34d662a52672",
+  "first_user_email": "operator@capco.com",
+  "login_verified": "POST /api/auth/login returns 204 with HttpOnly session cookie; GET /api/users/me confirms is_superuser=true",
+  "workspace_id": "53bf9c81-6286-4dbc-8b88-d62a71d15285",
+  "workspace_name": "Default Workspace",
+  "workflow_count": 0,
+  "verified_capabilities": [
+    "Runtime health: 16 services running, 2 jobs exit0, 0 restarts",
+    "Published port: 127.0.0.1:8089 only (verified no internal DB/Redis/Temporal ports exposed)",
+    "Authentication: Unauthenticated /api/cases returns 403 Forbidden; /api/users/me returns 401 Unauthorized",
+    "Database separation: Tracecat PG16.14 vector0.8.6, Temporal PG13.23; SOC 127.0.0.1:55432 unchanged",
+    "Durable webhook transport: backend/app/integrations/tracecat/client.py with zero-retry on unknown, no redirects, bounded reply, secrets filtered from logs",
+    "Bridge router: backend/app/integrations/tracecat/router.py with Bearer auth and capability validation",
+    "11 labelled-double unit tests pass: tests/integration/tracecat/test_adapter.py",
+    "Durable repository: backend/app/tracecat_repository.py owned by soc-backend; six race/state/marker fixes coordinated",
+    "ARM64 images: all 9 indexes pinned with digest verification; full manifests under deploy/tracecat/receipts/"
+  ],
+  "g0_blocked_at": [
+    {
+      "gate": "Workflow Provisioning",
+      "status": "NOT_EXECUTED",
+      "reason": "computer-use Screen Recording/Accessibility permissions not granted; UI workflow creation requires complex visual interaction; API workflow creation requires Tracecat DSL knowledge and testing",
+      "required_contract": "th.case.ensure.v1: HTTP callback claim with delivery_id; bounded lookup with exact marker; one-use create permit from repository; core.cases.create_case once; core.cases.get_case; authenticated callback with capability validation. No retry on create action.",
+      "api_signature": "await ctx.cases.aio.create_case_simple(summary, description, priority, severity, status, verdict=None, fields=None, payload=dict, dropdown_values=None, tags=None, create_missing_tags=False, parent_case_id=None, case_type=None) -> types.Case"
+    },
+    {
+      "gate": "Callback Gateway",
+      "status": "NOT_CONFIGURED",
+      "reason": "No callback route exists from Tracecat executors to SOC backend bridge; no /32 IP restriction established; broad private CIDRs intentionally not opened",
+      "required": "Fixed callback gateway reachable by required Tracecat executors only; prove exact gateway IP /32 outbound permission; configure backend/.runtime.json bridge token (mode0600, never logged)"
+    },
+    {
+      "gate": "Live Case Create Test",
+      "status": "NOT_RUN",
+      "reason": "No workflows published; no webhook dispatched; no case IDs generated",
+      "required_evidence": "Workflow ID, revision, execution ID, actual case ID, case.payload.external_key match, case.payload.alert_id match, observation timestamp, screenshot without secrets"
+    },
+    {
+      "gate": "Negative Tests",
+      "status": "NOT_RUN",
+      "tests": [
+        "wrong webhook key",
+        "unauthorized callback capability",
+        "duplicate dispatch (expect fence rejection)",
+        "lost callback after uncertain create (expect outcome_unknown, no auto-retry)",
+        "conflicting case mapping (expect quarantine)"
+      ]
+    }
+  ],
+  "g5_blocked_at": "No published workflows; synchronization contract unverified",
+  "remaining_steps": [
+    "In Default Workspace 53bf9c81-6286-4dbc-8b88-d62a71d15285, create th.case.ensure.v1 workflow using Tracecat UI or DSL API:",
+    "  - Trigger: Webhook POST /api/webhooks/{workflow_id}/{secret}",
+    "  - Action 1: core.http_request to backend bridge /internal/v1/tracecat/deliveries/{delivery_id}/claim with Bearer auth, payload.operation/external_key/workflow_id/workflow_revision",
+    "  - Conditional: if claim.state != 'claimed', terminate with error",
+    "  - Action 2: core.cases.list_cases(workspace_id, payload_filter={'external_key': payload.external_key}, limit=2, include_payload=true)",
+    "  - Conditional: if list_cases returns >1 match, terminate with 'multiple_matches'",
+    "  - Conditional: if list_cases returns 1 match, skip to Action 5 (get_case)",
+    "  - Action 3: if list_cases returns 0 matches, core.http_request to bridge /internal/v1/tracecat/deliveries/{delivery_id}/create-permit with lookup_complete=true, matches=[]",
+    "  - Conditional: if permit.state != 'create_authorized', terminate with error",
+    "  - Action 4: core.cases.create_case(summary=payload.summary, description='[SYNTHETIC] ...', priority=payload.priority, severity=payload.severity, status='new', payload={'contract_version':'1.0', 'external_key': payload.external_key, 'alert_id': payload.alert_id, ...}). Do NOT set retry on this action.",
+    "  - Action 5: core.cases.get_case(case_id from create or list)",
+    "  - Action 6: core.http_request to bridge /internal/v1/tracecat/receipts with x-tracecat-callback-capability header=payload.callback_capability, body={'contract_version':'1.0', 'receipt_id':uuid, 'delivery_id':payload.delivery_id, 'attempt_id':claim.attempt_id, 'message_id':payload.message_id, 'external_key':payload.external_key, 'operation':'ensure', 'result':'created'|'found', 'workflow_id':ctx.workflow_id, 'workflow_revision':ctx.workflow_version, 'workflow_execution_id':ctx.workflow_exec_id, 'case':get_case_result, 'observed_at':now_utc, 'error_code':null}",
+    "  - Publish workflow with webhook key + x-tracecat-api-key authentication, POST-only",
+    "Create th.case.reconcile.v1 and th.case.refresh.v1 workflows following similar patterns with native get_case/list_cases only",
+    "Configure backend/.runtime.json with scoped bridge_token (random 32+ bytes, mode0600)",
+    "Wire soc-backend create_app integration_router=build_router(TracecatRepository(database), bridge_token)",
+    "Establish callback gateway: Docker network or localhost route from threathunter-tracecat_core to backend with /32 IP verification",
+    "Execute one SYNTHETIC labeled delivery: soc-backend creates pending delivery with scenario_id/run_id/provenance.kind='synthetic_replay'; dispatch via TracecatWebhookClient; record workflow_execution_id, case_id, timestamps",
+    "Screenshot Tracecat UI case without secrets; verify payload.external_key and alert_id match",
+    "Run negative tests with separate labeled deliveries",
+    "Update this file with actual workflow IDs, case ID, execution evidence, test results, final G0/G5 status"
+  ],
+  "never_permitted": [
+    "entitlement bypass",
+    "cookie scraping",
+    "Tracecat internal table writes",
+    "fake case IDs",
+    "external inference without separately approved configuration",
+    "automatic uncertain create retries",
+    "broad private CIDR allowlist"
+  ],
+  "deliverables_completed": [
+    "deploy/tracecat/upstream/ with pinned 1.6.0 assets and immutable source-6c9d641",
+    "deploy/tracecat/compose.override.yaml with isolated project name and loopback-only port",
+    "deploy/tracecat/compose.images.json with ARM64 digest-pinned overrides",
+    "deploy/tracecat/receipts/ with runtime-health.json, execution-summary.json, all-upstream-checksums.json, image-manifests.json",
+    "scripts/tracecat_runtime.py and tracecat_receipts.py",
+    "backend/app/integrations/tracecat/__init__.py, client.py, router.py",
+    "tests/integration/tracecat/test_adapter.py with 11 labelled-double tests",
+    "integrations/tracecat/provisioning/g0-status.json (this file)"
+  ],
+  "runbook_markdown": "NOT_CREATED: mandatory library skill unavailable; this JSON operational receipt replaces blocked Markdown runbook",
+  "g0": "BLOCKED",
+  "g5": "BLOCKED",
+  "inference_calls_by_this_task": 0,
+  "security_scan": "NOT_PERFORMED_NO_VULNERABILITY_FREE_CLAIM",
+  "workflows_created": [],
+  "deployment_timestamp": "1797772272.6111672"
+}

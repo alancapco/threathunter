@@ -1,0 +1,35 @@
+{
+  "sha": "6c9d641963d21a4b32aaeeb6518822463639acd1",
+  "node_id": "C_kwDOLYiMHNoAKDZjOWQ2NDE5NjNkMjFhNGIzMmFhZWViNjUxODgyMjQ2MzYzOWFjZDE",
+  "url": "https://api.github.com/repos/TracecatHQ/tracecat/git/commits/6c9d641963d21a4b32aaeeb6518822463639acd1",
+  "html_url": "https://github.com/TracecatHQ/tracecat/commit/6c9d641963d21a4b32aaeeb6518822463639acd1",
+  "author": {
+    "name": "Daryl Lim",
+    "email": "5508348+daryllimyt@users.noreply.github.com",
+    "date": "2026-12-15T21:59:31Z"
+  },
+  "committer": {
+    "name": "Daryl Lim",
+    "email": "5508348+daryllimyt@users.noreply.github.com",
+    "date": "2026-12-15T21:59:31Z"
+  },
+  "tree": {
+    "sha": "9e4ec38fca677dd0db43bdd913178089ab9ae59e",
+    "url": "https://api.github.com/repos/TracecatHQ/tracecat/git/trees/9e4ec38fca677dd0db43bdd913178089ab9ae59e"
+  },
+  "message": "release: 1.6.0",
+  "parents": [
+    {
+      "sha": "fdb65d3e49482f6a93e47dfc8130c418bff23a4a",
+      "url": "https://api.github.com/repos/TracecatHQ/tracecat/git/commits/fdb65d3e49482f6a93e47dfc8130c418bff23a4a",
+      "html_url": "https://github.com/TracecatHQ/tracecat/commit/fdb65d3e49482f6a93e47dfc8130c418bff23a4a"
+    }
+  ],
+  "verification": {
+    "verified": true,
+    "reason": "valid",
+    "signature": "-----BEGIN SSH SIGNATURE-----\nU1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgdIRwiTL3efW/TY3IOn0jsayWjW\n3FbE4NI8OiQOEruXEAAAADZ2l0AAAAAAAAAAZzaGE1MTIAAABTAAAAC3NzaC1lZDI1NTE5\nAAAAQPANzaXKEsoRjRCGokjbHA5P4B2amow6oPVvyrcPCsLlrXAG4JwQpm0KX8+ZU2a13I\nmdbLuKDISc3VlaonZQTAI=\n-----END SSH SIGNATURE-----",
+    "payload": "tree 9e4ec38fca677dd0db43bdd913178089ab9ae59e\nparent fdb65d3e49482f6a93e47dfc8130c418bff23a4a\nauthor Daryl Lim <5508348+daryllimyt@users.noreply.github.com> 1797371971 -0500\ncommitter Daryl Lim <5508348+daryllimyt@users.noreply.github.com> 1797371971 -0500\n\nrelease: 1.6.0\n",
+    "verified_at": "2026-12-15T22:00:12Z"
+  }
+}

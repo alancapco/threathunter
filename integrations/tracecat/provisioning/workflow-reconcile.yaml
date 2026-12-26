@@ -1,0 +1,471 @@
+definition:
+  title: ThreatHunter Case Reconcile
+  description: Read-only bounded exact-marker reconciliation for one backend-scheduled delivery; never creates cases
+  config:
+    timeout: 300
+  entrypoint:
+    ref: claim_delivery
+  triggers:
+    - type: webhook
+      ref: webhook_trigger
+      args:
+        entrypoint: claim_delivery
+  actions:
+    - ref: claim_delivery
+      action: core.http_request
+      mask_output: true
+      args:
+        url: http://threathunter-soc-api:8088/internal/v1/tracecat/deliveries/${{ TRIGGER.delivery_id }}/claim
+        method: POST
+        headers:
+          Authorization: Bearer ${{ SECRETS.threathunter_bridge_token.token }}
+          Content-Type: application/json
+        payload:
+          attempt_id: ${{ TRIGGER.attempt_id }}
+          operation: reconcile
+          external_key: ${{ TRIGGER.external_key }}
+          workflow_id: ${{ VARS.threathunter_reconcile_workflow_id.value }}
+          workflow_revision: ${{ VARS.threathunter_reconcile_workflow_revision.value }}
+        timeout: 15
+
+    - ref: lookup_page_01
+      action: core.cases.list_cases
+      depends_on:
+        - claim_delivery
+      run_if: ${{ FN.is_equal(ACTIONS.claim_delivery.result.data.data.state, "claimed") }}
+      args:
+        limit: 200
+        paginate: true
+        include_payload: true
+        payload_fields:
+          - external_key
+        order_by: created_at
+        sort: asc
+
+    - ref: lookup_page_02
+      action: core.cases.list_cases
+      depends_on:
+        - lookup_page_01
+      run_if: ${{ FN.is_equal(ACTIONS.lookup_page_01.result.has_more, True) }}
+      args:
+        limit: 200
+        cursor: ${{ ACTIONS.lookup_page_01.result.next_cursor }}
+        paginate: true
+        include_payload: true
+        payload_fields:
+          - external_key
+        order_by: created_at
+        sort: asc
+
+    - ref: lookup_page_03
+      action: core.cases.list_cases
+      depends_on:
+        - lookup_page_02
+      run_if: ${{ FN.is_equal(ACTIONS.lookup_page_02.result.has_more, True) }}
+      args:
+        limit: 200
+        cursor: ${{ ACTIONS.lookup_page_02.result.next_cursor }}
+        paginate: true
+        include_payload: true
+        payload_fields:
+          - external_key
+        order_by: created_at
+        sort: asc
+
+    - ref: lookup_page_04
+      action: core.cases.list_cases
+      depends_on:
+        - lookup_page_03
+      run_if: ${{ FN.is_equal(ACTIONS.lookup_page_03.result.has_more, True) }}
+      args:
+        limit: 200
+        cursor: ${{ ACTIONS.lookup_page_03.result.next_cursor }}
+        paginate: true
+        include_payload: true
+        payload_fields:
+          - external_key
+        order_by: created_at
+        sort: asc
+
+    - ref: lookup_page_05
+      action: core.cases.list_cases
+      depends_on:
+        - lookup_page_04
+      run_if: ${{ FN.is_equal(ACTIONS.lookup_page_04.result.has_more, True) }}
+      args:
+        limit: 200
+        cursor: ${{ ACTIONS.lookup_page_04.result.next_cursor }}
+        paginate: true
+        include_payload: true
+        payload_fields:
+          - external_key
+        order_by: created_at
+        sort: asc
+
+    - ref: lookup_page_06
+      action: core.cases.list_cases
+      depends_on:
+        - lookup_page_05
+      run_if: ${{ FN.is_equal(ACTIONS.lookup_page_05.result.has_more, True) }}
+      args:
+        limit: 200
+        cursor: ${{ ACTIONS.lookup_page_05.result.next_cursor }}
+        paginate: true
+        include_payload: true
+        payload_fields:
+          - external_key
+        order_by: created_at
+        sort: asc
+
+    - ref: lookup_page_07
+      action: core.cases.list_cases
+      depends_on:
+        - lookup_page_06
+      run_if: ${{ FN.is_equal(ACTIONS.lookup_page_06.result.has_more, True) }}
+      args:
+        limit: 200
+        cursor: ${{ ACTIONS.lookup_page_06.result.next_cursor }}
+        paginate: true
+        include_payload: true
+        payload_fields:
+          - external_key
+        order_by: created_at
+        sort: asc
+
+    - ref: lookup_page_08
+      action: core.cases.list_cases
+      depends_on:
+        - lookup_page_07
+      run_if: ${{ FN.is_equal(ACTIONS.lookup_page_07.result.has_more, True) }}
+      args:
+        limit: 200
+        cursor: ${{ ACTIONS.lookup_page_07.result.next_cursor }}
+        paginate: true
+        include_payload: true
+        payload_fields:
+          - external_key
+        order_by: created_at
+        sort: asc
+
+    - ref: lookup_page_09
+      action: core.cases.list_cases
+      depends_on:
+        - lookup_page_08
+      run_if: ${{ FN.is_equal(ACTIONS.lookup_page_08.result.has_more, True) }}
+      args:
+        limit: 200
+        cursor: ${{ ACTIONS.lookup_page_08.result.next_cursor }}
+        paginate: true
+        include_payload: true
+        payload_fields:
+          - external_key
+        order_by: created_at
+        sort: asc
+
+    - ref: lookup_page_10
+      action: core.cases.list_cases
+      depends_on:
+        - lookup_page_09
+      run_if: ${{ FN.is_equal(ACTIONS.lookup_page_09.result.has_more, True) }}
+      args:
+        limit: 200
+        cursor: ${{ ACTIONS.lookup_page_09.result.next_cursor }}
+        paginate: true
+        include_payload: true
+        payload_fields:
+          - external_key
+        order_by: created_at
+        sort: asc
+
+    - ref: filter_page_01
+      action: core.transform.filter
+      depends_on:
+        - lookup_page_01
+      args:
+        items: ${{ ACTIONS.lookup_page_01.result.items }}
+        python_lambda: >-
+          ${{ "lambda x: x.get('payload', {}).get('external_key') == '" + TRIGGER.external_key + "'" }}
+
+    - ref: filter_page_02
+      action: core.transform.filter
+      depends_on:
+        - lookup_page_02
+      args:
+        items: ${{ ACTIONS.lookup_page_02.result.items }}
+        python_lambda: >-
+          ${{ "lambda x: x.get('payload', {}).get('external_key') == '" + TRIGGER.external_key + "'" }}
+
+    - ref: filter_page_03
+      action: core.transform.filter
+      depends_on:
+        - lookup_page_03
+      args:
+        items: ${{ ACTIONS.lookup_page_03.result.items }}
+        python_lambda: >-
+          ${{ "lambda x: x.get('payload', {}).get('external_key') == '" + TRIGGER.external_key + "'" }}
+
+    - ref: filter_page_04
+      action: core.transform.filter
+      depends_on:
+        - lookup_page_04
+      args:
+        items: ${{ ACTIONS.lookup_page_04.result.items }}
+        python_lambda: >-
+          ${{ "lambda x: x.get('payload', {}).get('external_key') == '" + TRIGGER.external_key + "'" }}
+
+    - ref: filter_page_05
+      action: core.transform.filter
+      depends_on:
+        - lookup_page_05
+      args:
+        items: ${{ ACTIONS.lookup_page_05.result.items }}
+        python_lambda: >-
+          ${{ "lambda x: x.get('payload', {}).get('external_key') == '" + TRIGGER.external_key + "'" }}
+
+    - ref: filter_page_06
+      action: core.transform.filter
+      depends_on:
+        - lookup_page_06
+      args:
+        items: ${{ ACTIONS.lookup_page_06.result.items }}
+        python_lambda: >-
+          ${{ "lambda x: x.get('payload', {}).get('external_key') == '" + TRIGGER.external_key + "'" }}
+
+    - ref: filter_page_07
+      action: core.transform.filter
+      depends_on:
+        - lookup_page_07
+      args:
+        items: ${{ ACTIONS.lookup_page_07.result.items }}
+        python_lambda: >-
+          ${{ "lambda x: x.get('payload', {}).get('external_key') == '" + TRIGGER.external_key + "'" }}
+
+    - ref: filter_page_08
+      action: core.transform.filter
+      depends_on:
+        - lookup_page_08
+      args:
+        items: ${{ ACTIONS.lookup_page_08.result.items }}
+        python_lambda: >-
+          ${{ "lambda x: x.get('payload', {}).get('external_key') == '" + TRIGGER.external_key + "'" }}
+
+    - ref: filter_page_09
+      action: core.transform.filter
+      depends_on:
+        - lookup_page_09
+      args:
+        items: ${{ ACTIONS.lookup_page_09.result.items }}
+        python_lambda: >-
+          ${{ "lambda x: x.get('payload', {}).get('external_key') == '" + TRIGGER.external_key + "'" }}
+
+    - ref: filter_page_10
+      action: core.transform.filter
+      depends_on:
+        - lookup_page_10
+      args:
+        items: ${{ ACTIONS.lookup_page_10.result.items }}
+        python_lambda: >-
+          ${{ "lambda x: x.get('payload', {}).get('external_key') == '" + TRIGGER.external_key + "'" }}
+
+    - ref: combined_matches
+      action: core.transform.reshape
+      depends_on:
+        - filter_page_01
+        - filter_page_02
+        - filter_page_03
+        - filter_page_04
+        - filter_page_05
+        - filter_page_06
+        - filter_page_07
+        - filter_page_08
+        - filter_page_09
+        - filter_page_10
+      args:
+        value: >-
+          ${{ FN.flatten(FN.compact([ACTIONS.filter_page_01.result, ACTIONS.filter_page_02.result, ACTIONS.filter_page_03.result, ACTIONS.filter_page_04.result, ACTIONS.filter_page_05.result, ACTIONS.filter_page_06.result, ACTIONS.filter_page_07.result, ACTIONS.filter_page_08.result, ACTIONS.filter_page_09.result, ACTIONS.filter_page_10.result])) }}
+
+    - ref: scan_complete
+      action: core.transform.reshape
+      depends_on:
+        - lookup_page_10
+      run_if: ${{ FN.is_equal(ACTIONS.claim_delivery.result.data.data.state, "claimed") }}
+      args:
+        value: ${{ FN.not(FN.is_equal(ACTIONS.lookup_page_10.result.has_more, True)) }}
+
+    - ref: get_existing_case
+      action: core.cases.get_case
+      depends_on:
+        - combined_matches
+      run_if: ${{ FN.is_equal(FN.length(ACTIONS.combined_matches.result), 1) }}
+      args:
+        case_id: ${{ ACTIONS.combined_matches.result[0].id }}
+
+    - ref: project_existing_case
+      action: core.transform.reshape
+      depends_on:
+        - get_existing_case
+      args:
+        value:
+          id: ${{ ACTIONS.get_existing_case.result.id }}
+          short_id: ${{ ACTIONS.get_existing_case.result.short_id }}
+          status: ${{ ACTIONS.get_existing_case.result.status }}
+          priority: ${{ ACTIONS.get_existing_case.result.priority }}
+          severity: ${{ ACTIONS.get_existing_case.result.severity }}
+          verdict: ${{ ACTIONS.get_existing_case.result.verdict }}
+          assignee_id: ${{ None if FN.is_null(ACTIONS.get_existing_case.result.assignee) else ACTIONS.get_existing_case.result.assignee.id }}
+          updated_at: ${{ ACTIONS.get_existing_case.result.updated_at }}
+          payload_marker:
+            contract_version: ${{ ACTIONS.get_existing_case.result.payload.contract_version }}
+            external_key: ${{ ACTIONS.get_existing_case.result.payload.external_key }}
+            alert_id: ${{ ACTIONS.get_existing_case.result.payload.alert_id }}
+            run_id: ${{ ACTIONS.get_existing_case.result.payload.run_id }}
+            provenance_kind: ${{ ACTIONS.get_existing_case.result.payload.provenance_kind }}
+
+    - ref: send_found_receipt
+      action: core.http_request
+      depends_on:
+        - project_existing_case
+      mask_output: true
+      args:
+        url: http://threathunter-soc-api:8088/internal/v1/tracecat/receipts
+        method: POST
+        headers:
+          Authorization: Bearer ${{ SECRETS.threathunter_bridge_token.token }}
+          x-tracecat-callback-capability: ${{ TRIGGER.callback_capability }}
+          Content-Type: application/json
+        payload:
+          contract_version: "1.0"
+          receipt_id: ${{ FN.uuid4() }}
+          delivery_id: ${{ TRIGGER.delivery_id }}
+          attempt_id: ${{ TRIGGER.attempt_id }}
+          message_id: ${{ TRIGGER.message_id }}
+          external_key: ${{ TRIGGER.external_key }}
+          operation: reconcile
+          result: found
+          workflow_id: ${{ VARS.threathunter_reconcile_workflow_id.value }}
+          workflow_revision: ${{ VARS.threathunter_reconcile_workflow_revision.value }}
+          workflow_execution_id: ${{ ENV.workflow.execution_id }}
+          case: ${{ ACTIONS.project_existing_case.result }}
+          observed_at: ${{ FN.to_isoformat(FN.utcnow()) }}
+          error_code: null
+        timeout: 15
+
+    - ref: send_conflict_receipt
+      action: core.http_request
+      depends_on:
+        - combined_matches
+      run_if: ${{ FN.greater_than(FN.length(ACTIONS.combined_matches.result), 1) }}
+      mask_output: true
+      args:
+        url: http://threathunter-soc-api:8088/internal/v1/tracecat/receipts
+        method: POST
+        headers:
+          Authorization: Bearer ${{ SECRETS.threathunter_bridge_token.token }}
+          x-tracecat-callback-capability: ${{ TRIGGER.callback_capability }}
+          Content-Type: application/json
+        payload:
+          contract_version: "1.0"
+          receipt_id: ${{ FN.uuid4() }}
+          delivery_id: ${{ TRIGGER.delivery_id }}
+          attempt_id: ${{ TRIGGER.attempt_id }}
+          message_id: ${{ TRIGGER.message_id }}
+          external_key: ${{ TRIGGER.external_key }}
+          operation: reconcile
+          result: conflict
+          workflow_id: ${{ VARS.threathunter_reconcile_workflow_id.value }}
+          workflow_revision: ${{ VARS.threathunter_reconcile_workflow_revision.value }}
+          workflow_execution_id: ${{ ENV.workflow.execution_id }}
+          case: null
+          observed_at: ${{ FN.to_isoformat(FN.utcnow()) }}
+          error_code: CASE_MARKER_CONFLICT
+        timeout: 15
+
+    - ref: send_not_found_receipt
+      action: core.http_request
+      depends_on:
+        - combined_matches
+        - scan_complete
+      run_if: ${{ FN.and(FN.is_equal(FN.length(ACTIONS.combined_matches.result), 0), FN.is_equal(ACTIONS.scan_complete.result, True)) }}
+      mask_output: true
+      args:
+        url: http://threathunter-soc-api:8088/internal/v1/tracecat/receipts
+        method: POST
+        headers:
+          Authorization: Bearer ${{ SECRETS.threathunter_bridge_token.token }}
+          x-tracecat-callback-capability: ${{ TRIGGER.callback_capability }}
+          Content-Type: application/json
+        payload:
+          contract_version: "1.0"
+          receipt_id: ${{ FN.uuid4() }}
+          delivery_id: ${{ TRIGGER.delivery_id }}
+          attempt_id: ${{ TRIGGER.attempt_id }}
+          message_id: ${{ TRIGGER.message_id }}
+          external_key: ${{ TRIGGER.external_key }}
+          operation: reconcile
+          result: not_found
+          workflow_id: ${{ VARS.threathunter_reconcile_workflow_id.value }}
+          workflow_revision: ${{ VARS.threathunter_reconcile_workflow_revision.value }}
+          workflow_execution_id: ${{ ENV.workflow.execution_id }}
+          case: null
+          observed_at: ${{ FN.to_isoformat(FN.utcnow()) }}
+          error_code: NO_EXACT_CASE_MARKER
+        timeout: 15
+
+    - ref: send_lookup_incomplete_receipt
+      action: core.http_request
+      depends_on:
+        - scan_complete
+      run_if: ${{ FN.not(ACTIONS.scan_complete.result) }}
+      mask_output: true
+      args:
+        url: http://threathunter-soc-api:8088/internal/v1/tracecat/receipts
+        method: POST
+        headers:
+          Authorization: Bearer ${{ SECRETS.threathunter_bridge_token.token }}
+          x-tracecat-callback-capability: ${{ TRIGGER.callback_capability }}
+          Content-Type: application/json
+        payload:
+          contract_version: "1.0"
+          receipt_id: ${{ FN.uuid4() }}
+          delivery_id: ${{ TRIGGER.delivery_id }}
+          attempt_id: ${{ TRIGGER.attempt_id }}
+          message_id: ${{ TRIGGER.message_id }}
+          external_key: ${{ TRIGGER.external_key }}
+          operation: reconcile
+          result: failed
+          workflow_id: ${{ VARS.threathunter_reconcile_workflow_id.value }}
+          workflow_revision: ${{ VARS.threathunter_reconcile_workflow_revision.value }}
+          workflow_execution_id: ${{ ENV.workflow.execution_id }}
+          case: null
+          observed_at: ${{ FN.to_isoformat(FN.utcnow()) }}
+          error_code: LOOKUP_INCOMPLETE
+        timeout: 15
+
+    - ref: send_claim_failed_receipt
+      action: core.http_request
+      depends_on:
+        - claim_delivery.error
+      mask_output: true
+      args:
+        url: http://threathunter-soc-api:8088/internal/v1/tracecat/receipts
+        method: POST
+        headers:
+          Authorization: Bearer ${{ SECRETS.threathunter_bridge_token.token }}
+          x-tracecat-callback-capability: ${{ TRIGGER.callback_capability }}
+          Content-Type: application/json
+        payload:
+          contract_version: "1.0"
+          receipt_id: ${{ FN.uuid4() }}
+          delivery_id: ${{ TRIGGER.delivery_id }}
+          attempt_id: ${{ TRIGGER.attempt_id }}
+          message_id: ${{ TRIGGER.message_id }}
+          external_key: ${{ TRIGGER.external_key }}
+          operation: reconcile
+          result: failed
+          workflow_id: ${{ VARS.threathunter_reconcile_workflow_id.value }}
+          workflow_revision: ${{ VARS.threathunter_reconcile_workflow_revision.value }}
+          workflow_execution_id: ${{ ENV.workflow.execution_id }}
+          case: null
+          observed_at: ${{ FN.to_isoformat(FN.utcnow()) }}
+          error_code: CLAIM_REJECTED
+        timeout: 15

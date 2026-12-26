@@ -1,0 +1,40 @@
+definition:
+  title: ThreatHunter Case Ensure
+  description: Create or find a Tracecat case based on ThreatHunter alert delivery
+  entrypoint:
+    ref: claim_delivery
+  triggers:
+    - type: webhook
+      ref: webhook_trigger
+      entrypoint: claim_delivery
+  actions:
+    - ref: claim_delivery
+      action: core.http_request
+      args:
+        url: http://host.docker.internal:8000/internal/v1/tracecat/deliveries/${{ TRIGGER.delivery_id }}/claim
+        method: POST
+        headers:
+          Authorization: Bearer ${{ SECRETS.threathunter_bridge_token.token }}
+          Content-Type: application/json
+        payload:
+          operation: ${{ TRIGGER.operation }}
+          external_key: ${{ TRIGGER.external_key }}
+        timeout: 15
+
+    - ref: send_ensure_callback
+      action: core.http_request
+      depends_on:
+        - claim_delivery
+      args:
+        url: http://host.docker.internal:8000/internal/v1/tracecat/receipts
+        method: POST
+        headers:
+          Authorization: Bearer ${{ SECRETS.threathunter_bridge_token.token }}
+          Content-Type: application/json
+        payload:
+          delivery_id: ${{ TRIGGER.delivery_id }}
+          message_id: ${{ TRIGGER.message_id }}
+          operation: ${{ TRIGGER.operation }}
+          outcome: completed
+          external_key: ${{ TRIGGER.external_key }}
+        timeout: 15

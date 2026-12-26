@@ -1,0 +1,22 @@
+[
+  {
+    "asset": "docker-compose.yml",
+    "identical_to_commit": false
+  },
+  {
+    "asset": "Caddyfile",
+    "identical_to_commit": true
+  },
+  {
+    "asset": "env.example",
+    "identical_to_commit": true
+  },
+  {
+    "asset": "env.sh",
+    "identical_to_commit": true
+  },
+  {
+    "asset": "docker-compose.sandbox.yml",
+    "identical_to_commit": true
+  }
+]

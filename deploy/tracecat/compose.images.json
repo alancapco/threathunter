@@ -1,0 +1,76 @@
+{
+  "services": {
+    "agent-executor": {
+      "image": "ghcr.io/tracecathq/tracecat:1.6.0@sha256:a88455a4f92857ec53314672aa2ed22068640ec2fc943c344aa728032a766e99",
+      "platform": "linux/arm64"
+    },
+    "agent-worker": {
+      "image": "ghcr.io/tracecathq/tracecat:1.6.0@sha256:a88455a4f92857ec53314672aa2ed22068640ec2fc943c344aa728032a766e99",
+      "platform": "linux/arm64"
+    },
+    "api": {
+      "image": "ghcr.io/tracecathq/tracecat:1.6.0@sha256:a88455a4f92857ec53314672aa2ed22068640ec2fc943c344aa728032a766e99",
+      "platform": "linux/arm64"
+    },
+    "background-worker": {
+      "image": "ghcr.io/tracecathq/tracecat:1.6.0@sha256:a88455a4f92857ec53314672aa2ed22068640ec2fc943c344aa728032a766e99",
+      "platform": "linux/arm64"
+    },
+    "caddy": {
+      "image": "caddy:2.10.2-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d",
+      "platform": "linux/arm64"
+    },
+    "executor": {
+      "image": "ghcr.io/tracecathq/tracecat:1.6.0@sha256:a88455a4f92857ec53314672aa2ed22068640ec2fc943c344aa728032a766e99",
+      "platform": "linux/arm64"
+    },
+    "litellm": {
+      "image": "ghcr.io/tracecathq/tracecat:1.6.0@sha256:a88455a4f92857ec53314672aa2ed22068640ec2fc943c344aa728032a766e99",
+      "platform": "linux/arm64"
+    },
+    "mcp": {
+      "image": "ghcr.io/tracecathq/tracecat:1.6.0@sha256:a88455a4f92857ec53314672aa2ed22068640ec2fc943c344aa728032a766e99",
+      "platform": "linux/arm64"
+    },
+    "migrations": {
+      "image": "ghcr.io/tracecathq/tracecat:1.6.0@sha256:a88455a4f92857ec53314672aa2ed22068640ec2fc943c344aa728032a766e99",
+      "platform": "linux/arm64"
+    },
+    "minio": {
+      "image": "cgr.dev/chainguard/minio:latest@sha256:6a1d0b45c8669726bba580ced0bfa4cb9fdeed1ed636dfabd81d1577beb6937b",
+      "platform": "linux/arm64"
+    },
+    "minio-init": {
+      "image": "cgr.dev/chainguard/minio:latest@sha256:6a1d0b45c8669726bba580ced0bfa4cb9fdeed1ed636dfabd81d1577beb6937b",
+      "platform": "linux/arm64"
+    },
+    "postgres_db": {
+      "image": "ghcr.io/tracecathq/tracecat-postgres:1@sha256:02937b809bd823b57c217f0ec5f32a1439f409a743d0d1bbcc5e2cf8a9bc282f",
+      "platform": "linux/arm64"
+    },
+    "redis": {
+      "image": "redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe",
+      "platform": "linux/arm64"
+    },
+    "temporal": {
+      "image": "temporalio/auto-setup:1.27.1@sha256:b76fb70af37ef50084d97e1559822ab223ed59e74ac9e3679f4930b5e34d7eee",
+      "platform": "linux/arm64"
+    },
+    "temporal_postgres_db": {
+      "image": "postgres:13@sha256:4689940c683801b4ab839ab3b0a0a3555a5fe425371422310944e89eca7d8068",
+      "platform": "linux/arm64"
+    },
+    "temporal_ui": {
+      "image": "temporalio/ui:latest@sha256:182cf87609221e4629beb63e81642c04933b4527681f2ac0a669188e4cd2901a",
+      "platform": "linux/arm64"
+    },
+    "ui": {
+      "image": "ghcr.io/tracecathq/tracecat-ui:1.6.0@sha256:88a211a408c404d8bbc399e42a6c66010b99d51c8bdf0750d3085370c282c19e",
+      "platform": "linux/arm64"
+    },
+    "worker": {
+      "image": "ghcr.io/tracecathq/tracecat:1.6.0@sha256:a88455a4f92857ec53314672aa2ed22068640ec2fc943c344aa728032a766e99",
+      "platform": "linux/arm64"
+    }
+  }
+}

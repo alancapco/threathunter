@@ -1,0 +1,164 @@
+name: threathunter
+
+# All local components are intentionally loaded into this one Compose project.
+# Docker Desktop should show a single `threathunter` application.
+include:
+  - path: ./deploy/lab/compose.s1.yaml
+  - path: ./deploy/tracecat/upstream/1.6.0/docker-compose.yml
+    env_file: ./deploy/tracecat/.env
+  - path: ./deploy/tracecat/compose.override.yaml
+  - path: ./deploy/tracecat/compose.images.json
+    env_file: ./deploy/tracecat/.env
+
+services:
+  caddy:
+    ports: !override
+      - "127.0.0.1:8089:8089"
+
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: soc
+      POSTGRES_USER: soc_admin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - soc_pgdata:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    command: ["postgres", "-c", "shared_preload_libraries=pg_stat_statements", "-c", "compute_query_id=auto"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U soc_admin -d soc"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 2g
+    cpus: 2
+
+  soc-migrations:
+    image: postgres:17
+    restart: "no"
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - ./db/migrations:/migrations:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-ec"]
+    command: >-
+      'for f in /migrations/*.sql; do
+      version=$$(basename "$$f" .sql);
+      applied=$$(psql --host=postgres --username=${POSTGRES_USER:-soc_admin} --dbname=${POSTGRES_DB:-soc} --tuples-only --no-align --command="SELECT EXISTS (SELECT 1 FROM soc.schema_migrations WHERE version = '\''$$version'\'' )" 2>/dev/null || true);
+      if [ "$$applied" = "t" ]; then echo "Already applied $$version"; continue; fi;
+      echo "Applying $$f";
+      psql --host=postgres --username=${POSTGRES_USER:-soc_admin} --dbname=${POSTGRES_DB:-soc} --set ON_ERROR_STOP=1 --file="$$f";
+      done'
+
+  soc-worker:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    command: ["python", "-m", "app.worker"]
+    environment:
+      THREATHUNTER_CONFIG: /app/config/runtime.json
+      THREATHUNTER_WORKER_DATABASE_URL: postgresql://${POSTGRES_USER:-soc_admin}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-soc}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_API_STYLE: ${LLM_API_STYLE:-chat_completions}
+      LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-60}
+      LLM_MAX_RETRIES: ${LLM_MAX_RETRIES:-1}
+      SANDBOX_CONTROL_URL: ${SANDBOX_CONTROL_URL:-https://lab-app:8443}
+      SANDBOX_CA_CERT: ${SANDBOX_CA_CERT:-/run/sandbox-control/ca.crt}
+      SANDBOX_CLIENT_CERT: ${SANDBOX_CLIENT_CERT:-/run/sandbox-control/driver.crt}
+      SANDBOX_CLIENT_KEY: ${SANDBOX_CLIENT_KEY:-/run/sandbox-control/driver.key}
+      TRACECAT_API_URL: ${TRACECAT_API_URL:-http://api:8000}
+    volumes:
+      - ./backend/.runtime.json:/app/config/runtime.json:ro
+      - ${SANDBOX_DRIVER_SECRETS_VOLUME:-threathunter-lab-driver-secrets}:/run/sandbox-control:ro
+    networks:
+      - default
+      - tracecat_core
+      - sandbox_control
+    depends_on:
+      soc-migrations:
+        condition: service_completed_successfully
+
+  soc-api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    environment:
+      THREATHUNTER_CONFIG: /app/config/runtime.json
+      AUTO_SIGNIN: ${AUTO_SIGNIN:-true}
+      THREATHUNTER_DATABASE_URL: postgresql://${POSTGRES_USER:-soc_admin}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-soc}
+      THREATHUNTER_WORKER_DATABASE_URL: postgresql://${POSTGRES_USER:-soc_admin}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-soc}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_API_STYLE: ${LLM_API_STYLE:-chat_completions}
+      LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-60}
+      LLM_MAX_RETRIES: ${LLM_MAX_RETRIES:-1}
+      SANDBOX_CONTROL_URL: ${SANDBOX_CONTROL_URL:-https://lab-app:8443}
+      SANDBOX_CA_CERT: ${SANDBOX_CA_CERT:-/run/sandbox-control/ca.crt}
+      SANDBOX_CLIENT_CERT: ${SANDBOX_CLIENT_CERT:-/run/sandbox-control/driver.crt}
+      SANDBOX_CLIENT_KEY: ${SANDBOX_CLIENT_KEY:-/run/sandbox-control/driver.key}
+      TRACECAT_API_URL: ${TRACECAT_API_URL:-http://api:8000}
+    volumes:
+      - ./backend/.runtime.json:/app/config/runtime.json:ro
+      - ${SANDBOX_DRIVER_SECRETS_VOLUME:-threathunter-lab-driver-secrets}:/run/sandbox-control:ro
+    ports:
+      - "127.0.0.1:8088:8088"
+    networks:
+      - default
+      - tracecat_core
+      - sandbox_control
+    depends_on:
+      soc-migrations:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8088/health/live', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  soc_pgdata:
+  threathunter-lab-driver-secrets:
+    external: true
+    name: ${SANDBOX_DRIVER_SECRETS_VOLUME:-threathunter-lab-driver-secrets}
+  core-db:
+    name: threathunter-tracecat_core-db
+  temporal-db:
+    name: threathunter-tracecat_temporal-db
+  minio-data:
+    name: threathunter-tracecat_minio-data
+  redis-data:
+    name: threathunter-tracecat_redis-data
+  sandbox-cache:
+    name: threathunter-tracecat_sandbox-cache
+
+networks:
+  sandbox_control:
+    external: true
+    name: threathunter-control
+  core:
+    external: true
+    name: threathunter-tracecat_core
+  core-db:
+    external: true
+    name: threathunter-tracecat_core-db
+  temporal:
+    external: true
+    name: threathunter-tracecat_temporal
+  temporal-db:
+    external: true
+    name: threathunter-tracecat_temporal-db
+    internal: true
+  tracecat_core:
+    external: true
+    name: threathunter-tracecat_core

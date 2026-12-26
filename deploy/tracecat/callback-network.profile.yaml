@@ -1,0 +1,49 @@
+# DRAFT ONLY — DO NOT DEPLOY WITHOUT TEAM-LEAD APPROVAL.
+#
+# Optional callback network profile. It attaches a SOC API container to the
+# existing isolated Tracecat `core` bridge network, where the pinned executor
+# and worker already run. Workflows call the fixed in-container DNS name
+# `threathunter-soc-api`; no `host.docker.internal`, no 0.0.0.0 host binding,
+# no internal DB/Redis/Temporal port publication.
+#
+# The SOC image and its runtime configuration are owned by soc-backend; this
+# file intentionally contains no secrets and no credential guesses.
+
+services:
+  soc-api:
+    image: ${THREATHUNTER_SOC_API_IMAGE:?THREATHUNTER_SOC_API_IMAGE must be provided by soc-backend}
+    container_name: threathunter-soc-api
+    restart: unless-stopped
+    networks:
+      core:
+        aliases:
+          - threathunter-soc-api
+          - soc-api
+          - threathunter-soc-api-1
+      db:
+    ports:
+      - "127.0.0.1:8088:8088"
+    environment:
+      THREATHUNTER_CONFIG: /app/config/runtime.json
+      THREATHUNTER_TRACECAT_BRIDGE_TOKEN_FILE: /run/secrets/threathunter_tracecat_bridge_token
+    secrets:
+      - threathunter_tracecat_bridge_token
+    volumes:
+      - ${THREATHUNTER_SOC_RUNTIME_CONFIG:?THREATHUNTER_SOC_RUNTIME_CONFIG must be provided}:/app/config/runtime.json:ro
+    healthcheck:
+      test: ["CMD-SHELL", "python -c 'import urllib.request; urllib.request.urlopen(\"http://127.0.0.1:8088/health/live\", timeout=3)'"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+networks:
+  core:
+    name: threathunter-tracecat_core
+    external: true
+  db:
+    name: threathunter_default
+    external: true
+
+secrets:
+  threathunter_tracecat_bridge_token:
+    file: ${THREATHUNTER_BRIDGE_TOKEN_FILE:?mode0600 bridge token file required}
